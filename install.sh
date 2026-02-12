@@ -5,10 +5,15 @@ set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 
 usage() {
-    echo -e "${BOLD}Usage:${NC} ./install.sh <pack-name|all>"
+    echo -e "${BOLD}Usage:${NC} ./install.sh <pack-name|all> [--harness claude,opencode] [--scope global|project]"
     echo ""
     echo "Downloads sound files and converts them to WAV format."
     echo "Installs sounds to ~/.claude/hooks/sounds/<pack-name>/"
+    echo ""
+    echo "Options:"
+    echo "  --harness <csv>   Target harnesses (default: ${DEFAULT_HARNESSES})"
+    echo "  --scope <scope>   Config scope for non-Claude harnesses (default: ${DEFAULT_SCOPE})"
+    echo "  -h, --help        Show this help message"
     echo ""
     echo "Available packs:"
     list_packs
@@ -97,21 +102,66 @@ install_pack() {
 }
 
 # --- Main ---
-if [[ $# -lt 1 ]]; then
+pack_arg=""
+harnesses="${DEFAULT_HARNESSES}"
+scope="${DEFAULT_SCOPE}"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --harness)
+            if [[ $# -lt 2 ]]; then
+                error "--harness requires a value"
+                exit 1
+            fi
+            harnesses=$(normalize_harnesses "$2")
+            shift 2
+            ;;
+        --scope)
+            if [[ $# -lt 2 ]]; then
+                error "--scope requires a value"
+                exit 1
+            fi
+            scope=$(echo "$2" | tr '[:upper:]' '[:lower:]')
+            validate_scope "$scope"
+            shift 2
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --*)
+            error "Unknown option: $1"
+            usage
+            exit 1
+            ;;
+        *)
+            if [[ -n "$pack_arg" ]]; then
+                error "Unexpected argument: $1"
+                usage
+                exit 1
+            fi
+            pack_arg="$1"
+            shift
+            ;;
+    esac
+done
+
+if [[ -z "$pack_arg" ]]; then
     usage
     exit 1
 fi
 
 check_deps jq ffmpeg curl
+info "Harnesses: ${harnesses} | Scope: ${scope}"
 
-if [[ "$1" == "all" ]]; then
+if [[ "$pack_arg" == "all" ]]; then
     for dir in "${PACKS_DIR}"/*/; do
         if [[ -f "${dir}pack.json" ]]; then
             install_pack "$(basename "$dir")"
         fi
     done
 else
-    install_pack "$1"
+    install_pack "$pack_arg"
 fi
 
 echo ""

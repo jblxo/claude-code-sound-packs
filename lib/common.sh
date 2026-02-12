@@ -20,8 +20,94 @@ CLAUDE_SETTINGS="${CLAUDE_DIR}/settings.json"
 SOUNDS_INSTALL_DIR="${CLAUDE_DIR}/hooks/sounds"
 ACTIVE_MANIFEST="${SOUNDS_INSTALL_DIR}/.active-pack.json"
 
+# Harness and scope configuration
+DEFAULT_HARNESSES="claude"
+DEFAULT_SCOPE="global"
+SUPPORTED_HARNESSES=("claude" "opencode")
+SUPPORTED_SCOPES=("global" "project")
+
 # Hook events managed by sound packs
 SOUND_EVENTS=("SessionStart" "UserPromptSubmit" "Notification" "Stop" "SubagentStart" "SubagentStop" "TaskCompleted" "SessionEnd")
+
+trim_spaces() {
+    local value="$1"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    printf '%s' "$value"
+}
+
+is_supported_harness() {
+    local harness="$1"
+    for item in "${SUPPORTED_HARNESSES[@]}"; do
+        if [[ "$item" == "$harness" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+normalize_harnesses() {
+    local csv="$1"
+    local normalized=()
+    local raw
+
+    IFS=',' read -r -a raw <<< "$csv"
+    for value in "${raw[@]}"; do
+        value=$(trim_spaces "$value")
+        value=$(echo "$value" | tr '[:upper:]' '[:lower:]')
+        [[ -z "$value" ]] && continue
+
+        if ! is_supported_harness "$value"; then
+            error "Unsupported harness: '$value'. Supported: ${SUPPORTED_HARNESSES[*]}"
+            exit 1
+        fi
+
+        local seen=0
+        for existing in "${normalized[@]}"; do
+            if [[ "$existing" == "$value" ]]; then
+                seen=1
+                break
+            fi
+        done
+        [[ $seen -eq 1 ]] && continue
+
+        normalized+=("$value")
+    done
+
+    if [[ ${#normalized[@]} -eq 0 ]]; then
+        error "No valid harnesses specified. Supported: ${SUPPORTED_HARNESSES[*]}"
+        exit 1
+    fi
+
+    local joined
+    IFS=',' joined="${normalized[*]}"
+    echo "$joined"
+}
+
+harness_selected() {
+    local csv="$1"
+    local target="$2"
+    local item
+
+    IFS=',' read -r -a item <<< "$csv"
+    for value in "${item[@]}"; do
+        if [[ "$value" == "$target" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+validate_scope() {
+    local scope="$1"
+    for item in "${SUPPORTED_SCOPES[@]}"; do
+        if [[ "$item" == "$scope" ]]; then
+            return 0
+        fi
+    done
+    error "Unsupported scope: '$scope'. Supported: ${SUPPORTED_SCOPES[*]}"
+    exit 1
+}
 
 info() {
     echo -e "${BLUE}[INFO]${NC} $*"

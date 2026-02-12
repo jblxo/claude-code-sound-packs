@@ -8,3 +8,6 @@ packs/*/raw/
 *.swp
 *.swo
 *~
+
+# Local OpenCode project config/plugin artifacts
+.opencode/

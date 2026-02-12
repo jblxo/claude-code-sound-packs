@@ -24,6 +24,42 @@ cd claude-code-sound-packs
 
 > Sound files (WAV) are included in the repo so you don't need to download anything. The `install.sh` script re-downloads from source and converts, but you can also just copy the `packs/<name>/sounds/` directory to `~/.claude/hooks/sounds/<name>/` manually.
 
+## OpenCode
+
+OpenCode support is available via a generated local plugin.
+No `opencode.jsonc` plugin entry is required.
+
+### OpenCode Commands
+
+```bash
+# Install sounds (same as Claude; harness/scope args supported for workflow consistency)
+./install.sh warcraft-peasant --harness opencode --scope project
+
+# Activate OpenCode plugin integration
+./activate.sh warcraft-peasant --harness opencode --scope project
+
+# Deactivate OpenCode integration
+./deactivate.sh --harness opencode --scope project
+```
+
+### OpenCode Paths
+
+- Global scope plugin: `~/.config/opencode/plugins/claude-code-sound-packs.ts`
+- Global scope manifest: `~/.config/opencode/plugins/.claude-code-sound-packs.manifest.json`
+- Project scope plugin: `.opencode/plugins/claude-code-sound-packs.ts`
+- Project scope manifest: `.opencode/plugins/.claude-code-sound-packs.manifest.json`
+
+### OpenCode Event Mapping
+
+OpenCode maps sounds to these events:
+- `SessionStart`, `UserPromptSubmit`, `Notification`, `Stop`, `SubagentStart`, `SubagentStop`, `TaskCompleted`, `SessionEnd`
+
+Debug plugin event decisions:
+
+```bash
+CCSP_OPENCODE_DEBUG=1 opencode
+```
+
 ## Available Packs
 
 | Pack | Description |
